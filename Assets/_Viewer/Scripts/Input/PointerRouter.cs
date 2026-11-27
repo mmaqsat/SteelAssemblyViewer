@@ -1,7 +1,9 @@
-﻿using UnityEngine;
+﻿using UnityEditor;
+using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using Viewer.Navigation;
+using Viewer.Tools;
 
 namespace Viewer.Input
 {
@@ -18,6 +20,7 @@ namespace Viewer.Input
         private ViewerControls _controls;
         private InputAction[] _buttonActions;          // same order as Buttons
         private NavigationController _navigation;
+        private ToolController _tools;
 
         private IPointerHandler _owner;                // who owns the current drag, or null
         private InputAction _ownerAction;              // the button that started it
@@ -26,9 +29,11 @@ namespace Viewer.Input
 
         private bool OwnerIsTool => _owner != null && _owner != _navigation;
 
-        public void Initialize(NavigationController navigation)
+        public void Initialize(NavigationController navigation, ToolController tools)
         {
             _navigation = navigation;
+            _tools = tools;
+            _tools.ToolChanged += OnToolChanged;
         }
 
         // ---------- Lifecycle ----------
@@ -52,7 +57,11 @@ namespace Viewer.Input
             _controls.Viewer.Disable();
         }
 
-        private void OnDestroy() => _controls.Dispose();
+        private void OnDestroy()
+        {
+            if (_tools != null) _tools.ToolChanged -= OnToolChanged;
+            _controls.Dispose();
+        }
 
         private void OnApplicationFocus(bool hasFocus)
         {
@@ -75,8 +84,8 @@ namespace Viewer.Input
             else
                 TryStartDrag(position);
 
-            // Session 2: hover for the snap cursor
-            // if (_owner == null) _tools.ActiveTool?.Hover(position, IsPointerOverUi());
+            if (_owner == null) 
+                _tools.ActiveTool?.Hover(position, IsPointerOverUi());
 
             HandleZoom(input.Zoom.ReadValue<float>(), position);
 
@@ -125,10 +134,9 @@ namespace Viewer.Input
 
         private IPointerHandler FindOwner(in PointerData press)
         {
-            // Session 2: only Primary is offered to the active tool.
-            // if (press.Button == PointerButton.Primary && _tools.ActiveTool != null
-            //     && _tools.ActiveTool.TryBeginDrag(press))
-            //     return _tools.ActiveTool;
+            ITool tool = _tools.ActiveTool;
+            if (press.Button == PointerButton.Primary && tool != null && tool.TryBeginDrag(press))
+                return tool;
 
             return _navigation.TryBeginDrag(press) ? _navigation : null;
         }
@@ -145,7 +153,7 @@ namespace Viewer.Input
         private void HandleCancel()
         {
             if (OwnerIsTool) CancelCurrentDrag();
-            // Session 2: _tools.ActiveTool?.CancelPending();  // drop an unfinished measurement
+            _tools.ActiveTool?.CancelPending();
         }
 
         // ---------- Helpers ----------
@@ -156,6 +164,13 @@ namespace Viewer.Input
             IPointerHandler owner = _owner;
             ClearOwner();
             owner.CancelDrag();
+        }
+
+        // If the tool that owned the drag was closed, it has already cancelled itself; just let go of it.
+        private void OnToolChanged(ITool _)
+        {
+            if (OwnerIsTool && _owner != _tools.ActiveTool)
+                ClearOwner();
         }
 
         private void ClearOwner()
