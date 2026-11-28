@@ -42,8 +42,13 @@ namespace Viewer
             var pivotSolver = new PivotSolver(_cameraRig.Camera, _cameraRig.ModelLayers);
             _navigation = new NavigationController(_cameraRig, _modelRotator, pivotSolver, modelBounds.center);
 
+            float buildStart = Time.realtimeSinceStartup;
+            ModelFeatures features = ModelFeatures.Build(_modelRotator.transform);
+            Debug.Log($"Snapping: {features.Corners.Count} corners, {features.Edges.Count} sharp edges, " +
+                      $"built in {(Time.realtimeSinceStartup - buildStart) * 1000f:F0} ms");
+
             var store = new MeasurementStore();
-            var snapper = new Snapper(_cameraRig.Camera, _cameraRig.ModelLayers);
+            var snapper = new Snapper(_cameraRig.Camera, _cameraRig.ModelLayers, _modelRotator.transform, features);
             var measureTool = new MeasureTool(snapper, _modelRotator.transform, store);
 
             _tools = new ToolController(new ITool[]
