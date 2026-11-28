@@ -5,6 +5,7 @@ using Viewer.Navigation;
 using Viewer.UI.Overlay;
 using Viewer.Measure;
 using Viewer.Tools;
+using Viewer.UI.Views;
 
 namespace Viewer
 {
@@ -15,6 +16,13 @@ namespace Viewer
         [SerializeField] private ModelRotator _modelRotator;
         [SerializeField] private PointerRouter _pointerRouter;
         [SerializeField] private PivotMarkerView _pivotMarker;
+
+        [Header("UI")]
+        [SerializeField] private HeaderView _header;
+        [SerializeField] private BottomBarView _bottomBar;
+        [SerializeField] private ToolRailView _toolRail;
+        [SerializeField] private MeasurePanelView _measurePanel;
+        [SerializeField] private PlaceholderPanelView _placeholderPanel;
 
         private NavigationController _navigation;
         private ToolController _tools;
@@ -37,30 +45,13 @@ namespace Viewer
                 new PlaceholderTool(ToolId.Capture, "Capture", "Capture isn't part of this build."),
             });
 
-            _tools.ToolChanged += tool => Debug.Log($"Active tool: {(tool == null ? "none" : tool.Id.ToString())}"); // TEMP
-
             _pointerRouter.Initialize(_navigation, _tools);
             _pivotMarker.Initialize(_navigation, _cameraRig.Camera);
-        }
-
-        // TEMP: replaced by the Reset button and the Move/Rotate tabs in Session 2.
-        private void Update()
-        {
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard == null) return;
-
-            if (keyboard.rKey.wasPressedThisFrame)
-                _navigation.ResetView();
-
-            if (keyboard.mKey.wasPressedThisFrame)
-                _navigation.SetMode(_navigation.Mode == NavigationMode.Move
-                    ? NavigationMode.Rotate
-                    : NavigationMode.Move);
-
-            if (keyboard.digit1Key.wasPressedThisFrame) _tools.Toggle(ToolId.Camber);
-            if (keyboard.digit2Key.wasPressedThisFrame) _tools.Toggle(ToolId.Visuals);
-            if (keyboard.digit3Key.wasPressedThisFrame) _tools.Toggle(ToolId.Measure);
-            if (keyboard.digit4Key.wasPressedThisFrame) _tools.Toggle(ToolId.Capture);
+            _header.Initialize(_navigation);
+            _bottomBar.Initialize(_navigation);
+            _toolRail.Initialize(_tools);
+            _measurePanel.Initialize(_tools);
+            _placeholderPanel.Initialize(_tools);
         }
     }
 }
