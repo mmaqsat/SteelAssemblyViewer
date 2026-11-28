@@ -6,6 +6,7 @@ using Viewer.UI.Overlay;
 using Viewer.Measure;
 using Viewer.Tools;
 using Viewer.UI.Views;
+using Viewer.Measure.Snapping;
 
 namespace Viewer
 {
@@ -24,6 +25,10 @@ namespace Viewer
         [SerializeField] private MeasurePanelView _measurePanel;
         [SerializeField] private PlaceholderPanelView _placeholderPanel;
 
+        [Header("Overlay")]
+        [SerializeField] private MeasurementOverlay _measurementOverlay;
+        [SerializeField] private SnapCursorView _snapCursor;
+
         private NavigationController _navigation;
         private ToolController _tools;
 
@@ -37,11 +42,15 @@ namespace Viewer
             var pivotSolver = new PivotSolver(_cameraRig.Camera, _cameraRig.ModelLayers);
             _navigation = new NavigationController(_cameraRig, _modelRotator, pivotSolver, modelBounds.center);
 
+            var store = new MeasurementStore();
+            var snapper = new Snapper(_cameraRig.Camera, _cameraRig.ModelLayers);
+            var measureTool = new MeasureTool(snapper, _modelRotator.transform, store);
+
             _tools = new ToolController(new ITool[]
             {
                 new PlaceholderTool(ToolId.Camber,  "Camber",  "Camber isn't part of this build."),
                 new PlaceholderTool(ToolId.Visuals, "Visuals", "Visuals isn't part of this build."),
-                new MeasureTool(),
+                measureTool,
                 new PlaceholderTool(ToolId.Capture, "Capture", "Capture isn't part of this build."),
             });
 
@@ -52,6 +61,8 @@ namespace Viewer
             _toolRail.Initialize(_tools);
             _measurePanel.Initialize(_tools);
             _placeholderPanel.Initialize(_tools);
+            _measurementOverlay.Initialize(_cameraRig.Camera, _modelRotator.transform, store, measureTool);
+            _snapCursor.Initialize(_cameraRig.Camera, measureTool);
         }
     }
 }

@@ -1,18 +1,14 @@
-using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
 
-public class MeasurmentStore : MonoBehaviour
+namespace Viewer.Measure
 {
-    // Start is called before the first frame update
-    void Start()
+    /// <summary>Finished measurements. Lives outside MeasureTool so closing the tool keeps them.</summary>
+    public sealed class MeasurementStore
     {
-        
-    }
+        private readonly List<Measurement> _items = new List<Measurement>();
 
-    // Update is called once per frame
-    void Update()
-    {
-        
+        public IReadOnlyList<Measurement> Items => _items;
+
+        public void Add(Measurement measurement) => _items.Add(measurement);
     }
 }
